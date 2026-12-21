@@ -9,8 +9,6 @@
 
 A private networking tracker for the people you want to stay connected with at Berkeley. Each user signs in with their own account and manages a personal contact list: name, company, role, where you met, notes, and a priority level. Contacts are stored in Neon Postgres and isolated per user by Row Level Security enforced **in the database**, so one user can never read or modify another user's records even though the Data API is publicly reachable. Built with Next.js, deployed on Vercel.
 
-**Live app:** https://networking-tracker-five-sage.vercel.app
-
 ---
 
 ## Contents
@@ -33,44 +31,46 @@ A private networking tracker for the people you want to stay connected with at B
 
 All 15 screenshots below were captured from the deployed application at
 `https://networking-tracker-five-sage.vercel.app`, not from localhost.
+Screenshots use sample data: the contacts and the two `rls-test` accounts are
+invented for testing.
 
 **Sign in and sign out**
 
 Signed-out visitors land on the sign-in page; `/contacts` redirects here.
 
-![Sign in](docs/screenshots/01-sign-in.png)
-![Sign up](docs/screenshots/02-sign-up.png)
+![The sign-in page.](docs/screenshots/01-sign-in.png)
+![The sign-up page.](docs/screenshots/02-sign-up.png)
 
 After clicking **Sign out**, the session ends and the app returns to sign-in.
 
-![Signed out](docs/screenshots/12-signed-out.png)
+![The sign-in page shown after signing out (the same capture as the sign-in screenshot).](docs/screenshots/12-signed-out.png)
 
 **Creating a contact**
 
-![Create a contact](docs/screenshots/05-create-contact.png)
+![The add-contact form, filled in with a sample contact.](docs/screenshots/05-create-contact.png)
 
-**The contact list — success state**
+**The contact list: success state**
 
-![Contact list](docs/screenshots/03-contact-list.png)
+![The contact list for a test account, with sample contacts and their priority badges.](docs/screenshots/03-contact-list.png)
 
 **Editing and deleting a contact**
 
-![Edit a contact](docs/screenshots/06-edit-contact.png)
-![Delete a contact](docs/screenshots/07-delete-contact.png)
+![Editing a sample contact.](docs/screenshots/06-edit-contact.png)
+![A dialog asking to confirm deleting the sample contact Jordan Avery.](docs/screenshots/07-delete-contact.png)
 
 **Data surviving a browser refresh**
 
-The same list after a full page reload — the rows come back from Neon Postgres,
+The same list after a full page reload. The rows come back from Neon Postgres,
 not from browser state.
 
-![Persists after refresh](docs/screenshots/08-persists-after-refresh.png)
+![The sample contact list after a full page reload.](docs/screenshots/08-persists-after-refresh.png)
 
 **Sorting and filtering the contact list**
 
 Filtered to `High` priority and sorted `Name A–Z`. The header reports
 "Showing 2 of 6" so the active filter is visible rather than silent.
 
-![Sort and filter](docs/screenshots/09-sort-and-filter.png)
+![The sample list filtered to High priority and sorted Name A to Z, showing 2 of 6.](docs/screenshots/09-sort-and-filter.png)
 
 **Invalid input failing safely**
 
@@ -79,31 +79,32 @@ stated in plain language. The same submission is rejected again server-side by
 `validateContact()` and a third time by the `contacts_name_not_blank` CHECK
 constraint, so the message is a courtesy, not the defence.
 
-![Invalid input rejected](docs/screenshots/04-invalid-input-rejected.png)
+![The add-contact form with an empty name, marked invalid with a plain-language message.](docs/screenshots/04-invalid-input-rejected.png)
 
 **Mobile view**
 
 At 390×844. Controls stack, the header collapses, and cards reflow.
 
-![Mobile view](docs/screenshots/10-mobile.png)
+![The sample contact list on a 390 by 844 phone screen.](docs/screenshots/10-mobile.png)
 
 **The four list states**
 
-*Loading* — skeleton rows matching the shape of the real content, so the
+*Loading*: skeleton rows matching the shape of the real content, so the
 layout does not jump when data arrives. Captured with the Data API response
 held open:
 
-![Loading state](docs/screenshots/14-loading-state.png)
+![Skeleton rows shown while contacts load.](docs/screenshots/14-loading-state.png)
 
-*Empty* — distinct from "your filters match nothing", which has its own copy
-and a Clear filters action:
+*Empty*: distinct from "your filters match nothing", which has its own copy
+and a Clear filters action. This is the same capture as User B's view in the
+isolation test below:
 
-![Empty state](docs/screenshots/13-isolation-user-b.png)
+![The empty contact list: "No contacts yet" with an "Add your first contact" button.](docs/screenshots/13-isolation-user-b.png)
 
-*Error* — captured by forcing the contacts request to fail. The message is
+*Error*: captured by forcing the contacts request to fail. The message is
 written for a person and the retry is one click, with no raw exception text:
 
-![Error state](docs/screenshots/15-error-state.png)
+![The error state: a plain-language message and a retry button.](docs/screenshots/15-error-state.png)
 
 *Success* is the populated list shown further up.
 
@@ -120,7 +121,7 @@ written for a person and the retry is one click, with no raw exception text:
 - Edit and delete your own contacts
 - Contacts persist across browser refreshes
 - Empty names and invalid priority values are rejected with a clear error message
-- Distinct loading, empty, success, and error states — including a separate empty state for "you have no contacts" versus "your filters match nothing"
+- Distinct loading, empty, success, and error states, including a separate empty state for "you have no contacts" versus "your filters match nothing"
 - Responsive layout that works on desktop and mobile
 - Every contact row is private to the user who created it, enforced at the database layer
 
@@ -188,7 +189,7 @@ The client attaches the session JWT to every Data API request automatically, whi
 
 Two decisions in this layer are worth calling out:
 
-1. **Writes take a server detour; reads do not.** Validation that runs only in the browser is advisory — anyone can skip the UI with `curl`. Routing writes through the server makes validation unskippable for the app's own write path. Reads need no such treatment, because reads cannot corrupt data and RLS already scopes them.
+1. **Writes take a server detour; reads do not.** Validation that runs only in the browser is advisory: anyone can skip the UI with `curl`. Routing writes through the server makes validation unskippable for the app's own write path. Reads need no such treatment, because reads cannot corrupt data and RLS already scopes them.
 
 2. **The server borrows the user's identity rather than having its own.** `lib/server/data-api.ts` builds a Data API client from the caller's JWT via `getToken`, and never uses `DATABASE_URL`. `DATABASE_URL` bypasses RLS entirely; if the app used it for queries, every policy in `db/schema.sql` would become decorative and correctness would depend on remembering a `where user_id = ...` clause in every query. Because the server has no privileges of its own, a bug in a route handler cannot leak another user's rows.
 
@@ -210,7 +211,7 @@ The route handlers also never decode or verify the JWT themselves. There is no n
 
 ```bash
 # 1. Clone and install
-git clone <YOUR-REPO-URL>
+git clone https://github.com/chaekim96/networking-tracker.git
 cd networking-tracker
 npm install
 
@@ -282,7 +283,7 @@ Any variable prefixed `NEXT_PUBLIC_` is compiled into the client bundle and is r
 | `priority` | `text` | not null, default `'medium'`, `check (priority in ('high','medium','low'))` | Enforced by the database, not just the UI |
 | `created_at` | `timestamptz` | not null, default `now()` | |
 
-There is also an index on `(user_id, created_at desc)`, matching the only query pattern the app has — "my rows, newest first" — so RLS filtering stays cheap as the table grows.
+There is also an index on `(user_id, created_at desc)`, matching the only query pattern the app has ("my rows, newest first"), so RLS filtering stays cheap as the table grows.
 
 Note on `name`: `not null` alone still permits the empty string `''`, so the CHECK constraint is what actually enforces the requirement that empty names fail.
 
@@ -294,7 +295,7 @@ Full DDL including RLS policies is in [`db/schema.sql`](db/schema.sql).
 
 **Authentication.** Neon Managed Better Auth handles sign-up, sign-in, session persistence, and sign-out. Once a user is signed in, their identity is available inside Postgres via the `auth.user_id()` function.
 
-**Ownership rule.** Every row in `contacts` carries a `user_id`. It defaults to `auth.user_id()`, so the database stamps the owner itself rather than trusting a value sent by the client. The application never sends a `user_id` on insert — and `validateContact()` allow-lists fields, so a hand-crafted request that includes one has it dropped before it reaches the database.
+**Ownership rule.** Every row in `contacts` carries a `user_id`. It defaults to `auth.user_id()`, so the database stamps the owner itself rather than trusting a value sent by the client. The application never sends a `user_id` on insert, and `validateContact()` allow-lists fields, so a hand-crafted request that includes one has it dropped before it reaches the database.
 
 **Row Level Security.** `alter table public.contacts enable row level security` flips the table from "allow unless forbidden" to "forbid unless allowed": after that statement, no row is visible or writable to anyone until a policy explicitly permits it. Four separate policies then apply to authenticated users:
 
@@ -307,10 +308,10 @@ Full DDL including RLS policies is in [`db/schema.sql`](db/schema.sql).
 
 **`USING` vs `WITH CHECK`.** `USING` determines which *existing* rows an operation is allowed to touch. `WITH CHECK` validates the *resulting* row before it is allowed to commit. That is why each verb takes a different combination:
 
-- **SELECT** only reads existing rows, so it takes `USING` only. Rows that fail it are not an error — they simply do not exist as far as the query is concerned, so another user's contacts return zero rows rather than "permission denied."
+- **SELECT** only reads existing rows, so it takes `USING` only. Rows that fail it are not an error. They simply do not exist as far as the query is concerned, so another user's contacts return zero rows rather than "permission denied."
 - **INSERT** has no existing row to test, so it takes `WITH CHECK` only. This blocks writing a row stamped with somebody else's `user_id`.
 - **DELETE** has no resulting row to validate, so it takes `USING` only.
-- **UPDATE needs both**, and the two clauses stop two different attacks. `USING` stops you from editing someone else's row. `WITH CHECK` stops you from taking your own row and reassigning its `user_id` to another account — giving your data away, or planting a row in someone else's list. **Without `WITH CHECK` on update, that second attack succeeds**, which is exactly why both clauses are present.
+- **UPDATE needs both**, and the two clauses stop two different attacks. `USING` stops you from editing someone else's row. `WITH CHECK` stops you from taking your own row and reassigning its `user_id` to another account (giving your data away, or planting a row in someone else's list). **Without `WITH CHECK` on update, that second attack succeeds**, which is exactly why both clauses are present.
 
 Four separate policies are used rather than one `FOR ALL` policy so that each verb states its own rule explicitly, and so a future change to one verb cannot silently widen the others.
 
@@ -331,10 +332,10 @@ stays green on a fresh clone.
 
 **What the automated test verifies.** `__tests__/validation.test.ts` covers `lib/validation.ts`, the module the server route handlers run on every write. 19 tests across four groups:
 
-- **Name validation** — empty names, whitespace-only names, missing names, non-string names, and over-length names are all rejected with the message `Name is required.`; valid names are trimmed.
-- **Priority validation** — each of `high`, `medium`, `low` is accepted; `urgent`, `High`, `HIGH`, non-strings, and a missing value are rejected with `Priority must be one of: high, medium, low.`
-- **Optional fields** — blank optional fields normalise to `null`, and multiple simultaneous errors are reported together.
-- **Ownership cannot be smuggled in** — a payload containing `user_id` or `id` has those fields dropped rather than passed through, and non-object payloads are rejected.
+- **Name validation:** empty names, whitespace-only names, missing names, non-string names, and over-length names are all rejected with the message `Name is required.`; valid names are trimmed.
+- **Priority validation:** each of `high`, `medium`, `low` is accepted; `urgent`, `High`, `HIGH`, non-strings, and a missing value are rejected with `Priority must be one of: high, medium, low.`
+- **Optional fields:** blank optional fields normalise to `null`, and multiple simultaneous errors are reported together.
+- **Ownership cannot be smuggled in:** a payload containing `user_id` or `id` has those fields dropped rather than passed through, and non-object payloads are rejected.
 
 The tests deliberately exercise the shapes a hand-crafted `curl` request would send, not just what the UI produces.
 
@@ -342,20 +343,20 @@ The tests deliberately exercise the shapes a hand-crafted `curl` request would s
 
 ### The RLS integration test
 
-[`__tests__/rls.integration.test.ts`](__tests__/rls.integration.test.ts) — 10
+[`__tests__/rls.integration.test.ts`](__tests__/rls.integration.test.ts): 10
 tests, run with `npm run test:rls`.
 
 Unit tests cover application validation, but they cannot catch the failure that
 actually matters: someone loosening a policy in `db/schema.sql` so one user can
 reach another's rows. This suite signs in as two real users, gets their JWTs,
-and drives the **public Data API directly** — no dev server, no route handlers.
+and drives the **public Data API directly**, with no dev server and no route handlers.
 That is deliberate: it exercises the layer that is genuinely load-bearing. If
 the API routes disappeared tomorrow, these assertions would still have to hold.
 
 It asserts that B cannot read, update, or delete A's rows; that B's listing
 never contains a row A owns; that a `user_id` in a create payload is ignored in
 favour of the JWT's subject; that A **cannot rewrite `user_id` to hand a row to
-B** (the attack `USING` alone would permit — this is the WITH CHECK test); that
+B** (the attack `USING` alone would permit; this is the WITH CHECK test); that
 the database rejects an invalid priority and a whitespace-only name; and that
 anonymous reads are refused.
 
@@ -371,7 +372,7 @@ two throwaway accounts. Without them the suite skips rather than fails.
 ```
 
 One honest limitation: these tests pass against the current schema, but I have
-not verified by experiment that they *fail* against a weakened one — deleting a
+not verified by experiment that they *fail* against a weakened one. Deleting a
 live security policy to prove a test works is not a safe thing to do casually.
 The argument that they would fail is straightforward (drop `WITH CHECK` from
 the UPDATE policy and the ownership-transfer assertion breaks, because the
@@ -430,7 +431,7 @@ Per-test names, via `npx vitest run --reporter=verbose`:
 2. Import the repository into Vercel (or deploy with the Vercel CLI: `vercel deploy --prod`).
 3. In Vercel's project settings, add the environment variables listed above for both Production and Preview. `NEXT_PUBLIC_NEON_AUTH_URL`, `NEXT_PUBLIC_NEON_DATA_API_URL`, and `NEON_DATA_API_URL` are all `config` type.
 
-   **`DATABASE_URL` is deliberately NOT set in Vercel.** The application never uses it — only the local `npm run db:push` script does. Adding it to the deployment would place an RLS-bypassing credential in the runtime environment for no reason.
+   **`DATABASE_URL` is deliberately NOT set in Vercel.** The application never uses it; only the local `npm run db:push` script does. Adding it to the deployment would place an RLS-bypassing credential in the runtime environment for no reason.
 4. **Turn off Deployment Protection** (Project → Settings → Deployment Protection → Vercel Authentication → Disabled). It is on by default and redirects every visitor to a Vercel login page, so the app is not publicly reachable until it is off.
 5. Add the deployed Vercel domain to Neon Auth's trusted origins, then confirm sign-in works on the live URL. **Sign-in will fail if this step is skipped.**
 6. Open the public URL in a private browser window and confirm the app loads for a signed-out visitor.
@@ -467,7 +468,7 @@ select count(*) from public.contacts;
 -- 0        (while 2 rows existed)
 ```
 
-Zero rows, not an error — which is the correct RLS behaviour. Rows that fail the `USING` clause simply do not exist as far as the query is concerned.
+Zero rows, not an error, which is the correct RLS behaviour. Rows that fail the `USING` clause simply do not exist as far as the query is concerned.
 
 **2. The CHECK constraints reject bad data at the database.**
 
@@ -487,10 +488,10 @@ Note the second one: the name was `'   '`, which `not null` alone would have acc
 
 ```bash
 curl "$NEXT_PUBLIC_NEON_DATA_API_URL/contacts?select=*"
-# HTTP 400 — "missing authentication credentials: required authorization bearer token in JWT format"
+# HTTP 400: "missing authentication credentials: required authorization bearer token in JWT format"
 
 curl "$NEXT_PUBLIC_NEON_DATA_API_URL/contacts?select=*" -H "Authorization: Bearer not.a.real.jwt"
-# HTTP 400 — "Provided authentication token is not a valid JWT encoding"
+# HTTP 400: "Provided authentication token is not a valid JWT encoding"
 ```
 
 **4. The write API rejects unauthenticated requests.**
@@ -498,7 +499,7 @@ curl "$NEXT_PUBLIC_NEON_DATA_API_URL/contacts?select=*" -H "Authorization: Beare
 ```bash
 curl -X POST http://localhost:3000/api/contacts \
   -H "Content-Type: application/json" -d '{"name":"Mallory","priority":"high"}'
-# HTTP 401 — {"message":"You must be signed in to add a contact."}
+# HTTP 401: {"message":"You must be signed in to add a contact."}
 ```
 
 **5. Applied schema confirmed.** `npm run db:push` reports the live state:
@@ -524,14 +525,14 @@ Performed against the live deployment at
 
 **User A** is signed in and sees six contacts:
 
-![User A's contacts](docs/screenshots/11-isolation-user-a.png)
+![Test account A's contact list with six sample contacts.](docs/screenshots/11-isolation-user-a.png)
 
 **User B**, signed in to the same deployment against the same `contacts`
-table, sees zero. Not an error, not a permission warning — User A's rows
+table, sees zero. Not an error, not a permission warning. User A's rows
 simply do not exist from B's session, because the SELECT policy filtered them
 out inside Postgres:
 
-![User B sees nothing of A's](docs/screenshots/13-isolation-user-b.png)
+![Test account B's contact list: empty, "No contacts yet".](docs/screenshots/13-isolation-user-b.png)
 
 The API-level half of the same test, run against the live deployment:
 
@@ -563,7 +564,7 @@ curl "$NEXT_PUBLIC_NEON_DATA_API_URL/contacts?id=eq.<USER_A_ROW_ID>" \
 curl -X PATCH "http://localhost:3000/api/contacts/<USER_A_ROW_ID>" \
   -H "Authorization: Bearer <USER_B_JWT>" -H "Content-Type: application/json" \
   -d '{"name":"Hijacked","priority":"low"}'
-# Expected: HTTP 404 — {"message":"Contact not found."}
+# Expected: HTTP 404: {"message":"Contact not found."}
 ```
 
 **Secrets handling.** `.env.local` is listed in `.gitignore` and no secret values appear in Git history. Only `.env.example` with placeholder values is committed. `DATABASE_URL` appears nowhere in `app/`, `components/`, or `lib/` except in a comment stating that it is not used, and does not appear in the built client bundle:
@@ -581,7 +582,7 @@ grep -rl "DATABASE_URL\|postgresql://" .next/static   # no matches
 **Limitations**
 - The RLS integration test needs two real accounts and a live database, so it cannot run in a cold CI job without provisioning them first.
 - Sorting and filtering happen client-side after fetching all of a user's rows, so the list would need pagination past a few hundred contacts.
-- No pagination — every row a user owns is fetched and rendered at once.
+- No pagination: every row a user owns is fetched and rendered at once.
 - No rate limiting on write operations.
 - Route protection is client-side. This is a UX choice rather than a security gap (RLS is the boundary), but a signed-out visitor briefly sees a loading skeleton before being redirected.
 - `getAccessToken()` in `lib/auth/client.ts` calls the auth service's `/token` endpoint directly rather than through the SDK, because `@neondatabase/neon-js` 0.7.0-beta exposes no working token accessor on `client.auth`. If a later release adds one, this should move back to the SDK.
